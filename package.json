@@ -1,7 +1,7 @@
 {
-  "name": "resume-builder",
+  "name": "ats-resume-builder",
   "private": true,
-  "version": "0.0.0",
+  "version": "2.0.0",
   "type": "module",
   "homepage": "https://naitik-dholakiya.github.io/resume-builder",
   "scripts": {
@@ -15,12 +15,10 @@
   "dependencies": {
     "bootstrap": "^5.3.8",
     "framer-motion": "^12.34.0",
-    "html2canvas": "^1.4.1",
-    "html2pdf.js": "^0.14.0",
-    "jspdf": "^4.1.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "react-router-dom": "^7.13.0"
+    "react-router-dom": "^7.13.0",
+    "lucide-react": "^0.468.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",

@@ -1,40 +1,30 @@
-const Stepper = ({ step }) => {
-  const steps = ["Personal", "Summary", "Skills", "Experience"];
+import { Check } from "lucide-react";
+import { STEPS, isStepComplete } from "../../utils/steps";
+import { useResume } from "../../hooks/useResume";
+
+const Stepper = ({ step, onChange }) => {
+  const { resumeData } = useResume();
 
   return (
-    <div className="mb-4">
-      <div className="d-flex justify-content-between align-items-center">
-
-        {steps.map((label, index) => (
-          <div key={index} className="text-center flex-fill">
-
-            <div
-              style={{
-                width: 32,
-                height: 32,
-                borderRadius: "50%",
-                margin: "auto",
-                background:
-                  step >= index + 1
-                    ? "linear-gradient(135deg, #2563eb, #1e40af)"
-                    : "#d1d5db",
-                color: "white",
-                lineHeight: "32px",
-                fontSize: "14px"
-              }}
-            >
-              {index + 1}
-            </div>
-
-            <small className="d-block mt-2 text-muted">
-              {label}
-            </small>
-
-          </div>
-        ))}
-
-      </div>
-    </div>
+    <nav className="stepper" aria-label="Resume sections">
+      {STEPS.map((s, i) => {
+        const Icon = s.icon;
+        const active = step === i + 1;
+        const done = isStepComplete(s.key, resumeData);
+        return (
+          <button
+            key={s.key}
+            type="button"
+            className={`stepper__item ${active ? "is-active" : ""} ${done ? "is-done" : ""}`}
+            onClick={() => onChange(i + 1)}
+            aria-current={active ? "step" : undefined}
+          >
+            <span className="stepper__icon">{done && !active ? <Check size={16} strokeWidth={3} /> : <Icon size={16} />}</span>
+            <span className="stepper__label">{s.label}</span>
+          </button>
+        );
+      })}
+    </nav>
   );
 };
 

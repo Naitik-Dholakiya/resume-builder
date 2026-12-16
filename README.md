@@ -1,16 +1,43 @@
-# React + Vite
+# ATS Resume Builder
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A free, private, ATS-friendly resume builder built with React + Vite.
 
-Currently, two official plugins are available:
+## Features
+- Six guided steps: Personal · Summary · Experience · Education · Skills · Design
+- Live **resume score** (out of 100) with an actionable "next best step"
+- Three single-flow, parse-friendly templates (Modern, Executive, Minimal), six accent colours + custom, comfortable/compact spacing
+- True A4 live preview (WYSIWYG) with page-count estimate
+- **Text-based PDF export** via the browser print engine (selectable text, live links)
+- Auto-saves to local storage (cleared after 1 hour of inactivity); nothing is uploaded
+- Fully responsive, with an Edit / Preview switcher on mobile
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Run it
+```bash
+npm install
+npm run dev      # development
+npm run build    # production build -> dist/
+npm run deploy   # publish to GitHub Pages
+```
 
-## React Compiler
+## Project structure
+```
+src/
+  components/
+    common/        Navbar, Footer, Logo, Stepper, ResumeScore, ScaledPage, Field
+    forms/         One form per step (Personal, Summary, Experience, Education, Skills, Design)
+    preview/       ResumePreview (picks the template)
+    suggestions/   TipCard (per-step writing advice)
+  templates/       ModernTemplate, ExecutiveTemplate, MinimalTemplate + templates.css
+  context/         ResumeContext (state, autosave, session expiry)
+  hooks/           useResume
+  pages/           Landing, Builder
+  utils/           calculateScore, resumeDefaults (+ sample data), steps, exportPdf
+```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Adding a template
+1. Create `src/templates/YourTemplate.jsx` (receives `{ data }`).
+2. Add its styles to `templates.css` under `.tpl-yourkey`.
+3. Register it in `ResumePreview.jsx` and `TEMPLATES` in `utils/resumeDefaults.js`.
 
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Exporting a clean PDF
+Click **Export PDF** → choose **Save as PDF** → untick *Headers and footers*.

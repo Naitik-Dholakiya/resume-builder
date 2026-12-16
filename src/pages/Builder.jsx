@@ -1,151 +1,159 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { ArrowLeft, ArrowRight, Download, Eye, FileText, Pencil, RotateCcw, Sparkles, X } from "lucide-react";
+import { useResume } from "../hooks/useResume";
 import PersonalInfoForm from "../components/forms/PersonalInfoForm";
 import SummaryForm from "../components/forms/SummaryForm";
-import SkillsForm from "../components/forms/SkillsForm";
-import ResumePreview from "../components/preview/ResumePreview";
-import Stepper from "../components/common/Stepper";
 import ExperienceForm from "../components/forms/ExperienceForm";
+import EducationForm from "../components/forms/EducationForm";
+import SkillsForm from "../components/forms/SkillsForm";
+import DesignForm from "../components/forms/DesignForm";
+import ResumePreview from "../components/preview/ResumePreview";
 import ResumeScore from "../components/common/ResumeScore";
-import html2pdf from "html2pdf.js";
-import { useContext } from "react";
-import { ResumeContext } from "../context/ResumeContext";
+import Stepper from "../components/common/Stepper";
+import ScaledPage, { PAGE_HEIGHT } from "../components/common/ScaledPage";
+import { exportPDF } from "../utils/exportPdf";
+import { STEPS } from "../utils/steps";
+import { isBlank } from "../templates/shared";
+import { TEMPLATES } from "../utils/resumeDefaults";
 
-const downloadPDF = () => {
-    const element = document.getElementById("resume-preview");
-
-    const options = {
-        margin: 10,
-        filename: "resume.pdf",
-        image: { type: "jpeg", quality: 0.98 },
-        html2canvas: { scale: 2, useCORS: true },
-        jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
-        pagebreak: { mode: ["avoid-all", "css", "legacy"] }
-    };
-
-    html2pdf().set(options).from(element).save();
-};
+const FORMS = [PersonalInfoForm, SummaryForm, ExperienceForm, EducationForm, SkillsForm, DesignForm];
 
 const Builder = () => {
-    const { sessionExpired, setSessionExpired } = useContext(ResumeContext);
-    const [showPreview, setShowPreview] = useState(false);
-    const [step, setStep] = useState(1);
+  const { resumeData, sessionExpired, setSessionExpired, resetResume, loadSample, updateSettings } = useResume();
+  const [step, setStep] = useState(1);
+  const [mobileView, setMobileView] = useState("edit");
+  const [pages, setPages] = useState(1);
+  const [confirmReset, setConfirmReset] = useState(false);
 
-    const nextStep = () => setStep((prev) => prev + 1);
-    const prevStep = () => setStep((prev) => prev - 1);
+  const onHeight = useCallback((h) => {
+    // The printed page loses ~28mm to top/bottom padding; approximate the page count.
+    setPages(h <= PAGE_HEIGHT + 2 ? 1 : Math.ceil((h - 108) / 1017));
+  }, []);
 
-    const renderStep = () => {
-        switch (step) {
-            case 1:
-                return <PersonalInfoForm />;
-            case 2:
-                return <SummaryForm />;
-            case 3:
-                return <SkillsForm />;
-            case 4:
-                return <ExperienceForm />;
-            default:
-                return <PersonalInfoForm />;
-        }
-    };
+  const goTo = (n) => {
+    setStep(Math.min(Math.max(n, 1), STEPS.length));
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
-    return (
-        <div className="container-fluid py-3 py-md-4">
+  const Form = FORMS[step - 1];
+  const isLast = step === STEPS.length;
 
-            {/* Session Expired Alert */}
-            {sessionExpired && (
-                <div className="alert alert-warning alert-dismissible fade show text-center">
-                    Your saved data was removed due to 1 hour of inactivity.
-                    <button
-                        type="button"
-                        className="btn-close"
-                        onClick={() => setSessionExpired(false)}
-                    ></button>
-                </div>
-            )}
+  const handleReset = () => {
+    if (!confirmReset) {
+      setConfirmReset(true);
+      setTimeout(() => setConfirmReset(false), 4000);
+      return;
+    }
+    resetResume();
+    setConfirmReset(false);
+    setStep(1);
+  };
 
-            <div className="row">
+  const doExport = () => exportPDF(resumeData.personalInfo.fullName);
 
-                {/* LEFT PANEL (FORM) */}
-                <div
-                    className={`col-12 col-lg-5 mb-4 mb-lg-0 ${showPreview ? "d-none d-lg-block" : ""
-                        }`}
-                >
-                    <div className="left-panel p-3 p-md-4 bg-white rounded shadow-sm h-100">
-
-                        <ResumeScore />
-                        <Stepper step={step} />
-
-                        <div className="mt-3">
-                            {renderStep()}
-                        </div>
-
-                        <div className="d-flex flex-wrap gap-2 mt-4">
-
-                            {step > 1 && (
-                                <button
-                                    className="btn btn-outline-secondary"
-                                    onClick={prevStep}
-                                >
-                                    Previous
-                                </button>
-                            )}
-
-                            {step < 4 && (
-                                <button
-                                    className="btn btn-primary"
-                                    onClick={nextStep}
-                                >
-                                    Next
-                                </button>
-                            )}
-
-                            {/* 📱 Mobile Preview Button */}
-                            <button
-                                className="btn btn-dark d-lg-none ms-auto"
-                                onClick={() => setShowPreview(true)}
-                            >
-                                Preview
-                            </button>
-
-                            <button
-                                className="btn btn-success ms-lg-auto"
-                                onClick={downloadPDF}
-                            >
-                                Download PDF
-                            </button>
-
-                        </div>
-
-                    </div>
-                </div>
-
-                {/* RIGHT PANEL (PREVIEW) */}
-                <div
-                    className={`col-12 col-lg-7 ${!showPreview ? "d-none d-lg-block" : ""
-                        }`}
-                >
-                    <div className="preview-panel p-2 p-md-4 bg-light rounded">
-
-                        {/* 📱 Back Button (Mobile Only) */}
-                        <div className="d-lg-none mb-3">
-                            <button
-                                className="btn btn-outline-dark"
-                                onClick={() => setShowPreview(false)}
-                            >
-                                ← Back to Edit
-                            </button>
-                        </div>
-
-                        <div className="preview-wrapper">
-                            <ResumePreview />
-                        </div>
-
-                    </div>
-                </div>
-
-            </div>
+  return (
+    <main className="builder">
+      {sessionExpired && (
+        <div className="banner no-print" role="status">
+          <span>Your saved data was cleared after 1 hour of inactivity.</span>
+          <button onClick={() => setSessionExpired(false)} aria-label="Dismiss">
+            <X size={16} />
+          </button>
         </div>
-    );
+      )}
+
+      {/* Mobile switcher */}
+      <div className="mobile-switch no-print">
+        <div className="segmented segmented--full">
+          <button className={mobileView === "edit" ? "is-active" : ""} onClick={() => setMobileView("edit")}>
+            <Pencil size={15} /> Edit
+          </button>
+          <button className={mobileView === "preview" ? "is-active" : ""} onClick={() => setMobileView("preview")}>
+            <Eye size={15} /> Preview
+          </button>
+        </div>
+      </div>
+
+      <div className="builder__grid">
+        {/* ───────── EDITOR ───────── */}
+        <section className={`editor no-print ${mobileView === "preview" ? "is-hidden-mobile" : ""}`}>
+          <ResumeScore onJump={goTo} />
+
+          <div className="editor__card">
+            <Stepper step={step} onChange={goTo} />
+
+            <div className="editor__body">
+              <AnimatePresence mode="wait">
+                <motion.div key={step} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.18 }}>
+                  <Form />
+                </motion.div>
+              </AnimatePresence>
+            </div>
+
+            <div className="editor__nav">
+              <button className="ui-btn ui-btn--ghost" onClick={() => goTo(step - 1)} disabled={step === 1}>
+                <ArrowLeft size={16} /> Back
+              </button>
+              {isLast ? (
+                <button className="ui-btn ui-btn--accent" onClick={doExport}>
+                  <Download size={16} /> Export PDF
+                </button>
+              ) : (
+                <button className="ui-btn ui-btn--ink" onClick={() => goTo(step + 1)}>
+                  Continue <ArrowRight size={16} />
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="editor__utility">
+            <button onClick={loadSample}>
+              <Sparkles size={14} /> Load sample content
+            </button>
+            <button onClick={handleReset} className={confirmReset ? "is-danger" : ""}>
+              <RotateCcw size={14} /> {confirmReset ? "Click again to confirm" : "Start over"}
+            </button>
+          </div>
+        </section>
+
+        {/* ───────── PREVIEW ───────── */}
+        <section className={`preview-col ${mobileView === "edit" ? "is-hidden-mobile" : ""}`}>
+          <div className="preview-toolbar no-print">
+            <div className="segmented" role="group" aria-label="Template">
+              {TEMPLATES.map((t) => (
+                <button key={t.key} className={resumeData.settings.template === t.key ? "is-active" : ""} onClick={() => updateSettings({ template: t.key })}>
+                  {t.name}
+                </button>
+              ))}
+            </div>
+            <span className="page-badge" title="Estimated length when printed on A4">
+              <FileText size={14} /> {pages} {pages === 1 ? "page" : "pages"}
+            </span>
+            <button className="ui-btn ui-btn--accent ui-btn--sm" onClick={doExport}>
+              <Download size={15} /> Export PDF
+            </button>
+          </div>
+
+          <div className="preview-stage">
+            {isBlank(resumeData) && (
+              <div className="preview-hint no-print">
+                <strong>Your resume builds itself here</strong>
+                Start typing on the left, or load sample content to see a finished example.
+              </div>
+            )}
+            <ScaledPage className="preview-paper" onHeight={onHeight}>
+              <ResumePreview data={resumeData} />
+            </ScaledPage>
+          </div>
+
+          <p className="preview-note no-print">
+            In the print dialog choose <b>Save as PDF</b>. Untick &ldquo;Headers and footers&rdquo; for a clean file. The PDF keeps real, selectable text so recruiters&rsquo; software can read it.
+          </p>
+        </section>
+      </div>
+    </main>
+  );
 };
 
 export default Builder;

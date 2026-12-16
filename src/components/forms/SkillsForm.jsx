@@ -1,165 +1,113 @@
-import { useState, useContext } from "react";
-import { ResumeContext } from "../../context/ResumeContext";
+import { useState } from "react";
+import { Plus, X } from "lucide-react";
+import { useResume } from "../../hooks/useResume";
+import Field from "../common/Field";
+import TipCard from "../suggestions/TipCard";
 
-const predefinedSkills = [
-  "JavaScript",
-  "React",
-  "Node.js",
-  "Laravel",
-  "Bootstrap",
-  "MySQL",
-  "MongoDB",
-  "Git",
-  "REST API",
-  "Tailwind CSS",
-  "Python",
-  "C++"
-];
-
-const levelPercentage = {
-  Beginner: 40,
-  Intermediate: 70,
-  Expert: 100
+const SUGGESTED = {
+  Technical: ["JavaScript", "TypeScript", "React", "Node.js", "Laravel", "Python", "MySQL", "MongoDB", "Git", "REST APIs", "Tailwind CSS", "Docker"],
+  Professional: ["Leadership", "Communication", "Problem Solving", "Project Management", "Agile / Scrum", "Stakeholder Management", "Data Analysis", "Mentoring"]
 };
 
+const LEVELS = ["Beginner", "Intermediate", "Expert"];
+
 const SkillsForm = () => {
-  const { resumeData, setResumeData } = useContext(ResumeContext);
+  const { resumeData, setResumeData, updateSettings } = useResume();
   const [skill, setSkill] = useState("");
-  const [level, setLevel] = useState("Beginner");
+  const [level, setLevel] = useState("Intermediate");
+  const skills = resumeData.skills;
 
-  const addSkill = (skillName) => {
-    const formattedSkill = skillName.trim();
-    if (!formattedSkill) return;
+  const has = (name) => skills.some((s) => s.name.toLowerCase() === name.toLowerCase());
 
-    const alreadyExists = resumeData.skills.some(
-      (s) => s.name.toLowerCase() === formattedSkill.toLowerCase()
-    );
-
-    if (alreadyExists) return;
-
-    setResumeData({
-      ...resumeData,
-      skills: [
-        ...resumeData.skills,
-        { name: formattedSkill, level }
-      ]
-    });
-
+  const addSkill = (name, lvl = level) => {
+    const clean = name.trim();
+    if (!clean || has(clean)) return;
+    setResumeData((prev) => ({ ...prev, skills: [...prev.skills, { name: clean, level: lvl }] }));
     setSkill("");
-    setLevel("Beginner");
   };
 
-  const removeSkill = (index) => {
-    const updatedSkills = resumeData.skills.filter((_, i) => i !== index);
-    setResumeData({
-      ...resumeData,
-      skills: updatedSkills
-    });
-  };
-
-  const handleKeyDown = (e) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      addSkill(skill);
-    }
-  };
+  const removeSkill = (i) => setResumeData((prev) => ({ ...prev, skills: prev.skills.filter((_, idx) => idx !== i) }));
+  const setSkillLevel = (i, lvl) =>
+    setResumeData((prev) => ({ ...prev, skills: prev.skills.map((s, idx) => (idx === i ? { ...s, level: lvl } : s)) }));
 
   return (
-    <div className="card shadow-sm p-4">
-      <h4 className="fw-bold mb-3">Professional Skills</h4>
+    <div className="form-section">
+      <header className="form-section__head">
+        <h2>Skills</h2>
+        <p>Add the tools and strengths that match the roles you&rsquo;re applying for.</p>
+      </header>
 
-      {/* Input Section */}
-      <div className="row g-2 mb-3">
-        <div className="col-md-6">
+      <Field label="Add a skill" htmlFor="skill-input">
+        <div className="inline-add">
           <input
-            type="text"
-            className="form-control"
-            placeholder="Enter skill"
+            id="skill-input"
+            className="ui-input"
+            placeholder="Type a skill and press Enter"
             value={skill}
             onChange={(e) => setSkill(e.target.value)}
-            onKeyDown={handleKeyDown}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                addSkill(skill);
+              }
+            }}
           />
-        </div>
-
-        <div className="col-md-4">
-          <select
-            className="form-select"
-            value={level}
-            onChange={(e) => setLevel(e.target.value)}
-          >
-            <option>Beginner</option>
-            <option>Intermediate</option>
-            <option>Expert</option>
+          <select className="ui-input" value={level} onChange={(e) => setLevel(e.target.value)} aria-label="Proficiency">
+            {LEVELS.map((l) => (
+              <option key={l}>{l}</option>
+            ))}
           </select>
-        </div>
-
-        <div className="col-md-2">
-          <button
-            className="btn btn-primary w-100"
-            onClick={() => addSkill(skill)}
-          >
-            Add
+          <button type="button" className="ui-btn ui-btn--accent" onClick={() => addSkill(skill)}>
+            <Plus size={16} /> Add
           </button>
         </div>
-      </div>
+      </Field>
 
-      {/* Suggested Skills */}
-      <div className="mb-4">
-        <h6 className="text-muted">Quick Add</h6>
-        <div className="d-flex flex-wrap gap-2">
-          {predefinedSkills.map((s, index) => {
-            const exists = resumeData.skills.some(
-              (skillObj) =>
-                skillObj.name.toLowerCase() === s.toLowerCase()
-            );
-
-            return (
-              <button
-                key={index}
-                className={`btn btn-sm ${
-                  exists ? "btn-secondary" : "btn-outline-primary"
-                }`}
-                disabled={exists}
-                onClick={() => addSkill(s)}
-              >
+      {Object.entries(SUGGESTED).map(([group, items]) => (
+        <div className="quick-add" key={group}>
+          <div className="quick-add__label">{group} · quick add</div>
+          <div className="chip-row">
+            {items.map((s) => (
+              <button key={s} type="button" className={`pill ${has(s) ? "is-on" : ""}`} disabled={has(s)} onClick={() => addSkill(s)}>
+                {has(s) ? "✓ " : "+ "}
                 {s}
               </button>
-            );
-          })}
+            ))}
+          </div>
         </div>
-      </div>
+      ))}
 
-      {/* Skill List */}
-      <div>
-        {resumeData.skills.map((s, index) => (
-          <div
-            key={index}
-            className="mb-3 p-3 border rounded bg-light"
-          >
-            <div className="d-flex justify-content-between align-items-center">
-              <strong>{s.name}</strong>
-              <button
-                className="btn btn-sm btn-danger"
-                onClick={() => removeSkill(index)}
-              >
-                Remove
+      {skills.length > 0 && (
+        <div className="skill-list">
+          <div className="skill-list__head">
+            <strong>
+              Your skills <span>({skills.length})</span>
+            </strong>
+            <label className="switch">
+              <input type="checkbox" checked={resumeData.settings.showSkillLevel} onChange={(e) => updateSettings({ showSkillLevel: e.target.checked })} />
+              <span className="switch__track" />
+              <span>Show proficiency on resume</span>
+            </label>
+          </div>
+          {skills.map((s, i) => (
+            <div className="skill-row" key={s.name + i}>
+              <span className="skill-row__name">{s.name}</span>
+              <select className="ui-input ui-input--sm" value={s.level} onChange={(e) => setSkillLevel(i, e.target.value)} aria-label={`${s.name} proficiency`}>
+                {LEVELS.map((l) => (
+                  <option key={l}>{l}</option>
+                ))}
+              </select>
+              <button type="button" className="icon-btn icon-btn--danger" onClick={() => removeSkill(i)} aria-label={`Remove ${s.name}`}>
+                <X size={15} />
               </button>
             </div>
+          ))}
+        </div>
+      )}
 
-            <small className="text-muted">{s.level}</small>
-
-            <div className="progress mt-2" style={{ height: "8px" }}>
-              <div
-                className="progress-bar"
-                role="progressbar"
-                style={{
-                  width: `${levelPercentage[s.level]}%`
-                }}
-              ></div>
-            </div>
-          </div>
-        ))}
-      </div>
+      <TipCard title="Mirror the job post">
+        Applicant tracking systems match keywords literally. If the posting says &ldquo;REST APIs&rdquo;, use that exact wording rather than &ldquo;web services&rdquo;.
+      </TipCard>
     </div>
   );
 };

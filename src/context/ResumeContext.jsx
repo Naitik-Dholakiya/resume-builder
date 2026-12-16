@@ -1,82 +1,87 @@
-import { createContext, useState, useEffect } from "react";
+import { createContext, useState, useEffect, useCallback } from "react";
+import { defaultResumeData, hydrateResume, sampleResume } from "../utils/resumeDefaults";
 
-export const ResumeContext = createContext();
+// eslint-disable-next-line react-refresh/only-export-components
+export const ResumeContext = createContext(null);
 
 const ONE_HOUR = 60 * 60 * 1000;
+const ACTIVITY_THROTTLE = 15 * 1000;
 
-const defaultResumeData = {
-  personalInfo: {
-    fullName: "",
-    email: "",
-    phone: ""
-  },
-  summary: "",
-  skills: [],
-  experience: []
-};
-
-export const ResumeProvider = ({ children }) => {
-
-  const checkSession = () => {
+const readSession = () => {
+  try {
     const savedData = localStorage.getItem("resumeData");
     const lastActive = localStorage.getItem("lastActive");
 
     if (savedData && lastActive) {
-      const now = Date.now();
-      const timePassed = now - parseInt(lastActive);
-
-      if (timePassed > ONE_HOUR) {
-        // Clear ONLY on refresh
+      if (Date.now() - parseInt(lastActive, 10) > ONE_HOUR) {
         localStorage.removeItem("resumeData");
         localStorage.removeItem("lastActive");
-
-        return { data: defaultResumeData, expired: true };
+        return { data: hydrateResume(defaultResumeData), expired: true };
       }
-
-      return { data: JSON.parse(savedData), expired: false };
+      return { data: hydrateResume(JSON.parse(savedData)), expired: false };
     }
+  } catch {
+    /* corrupted or unavailable storage – fall through to defaults */
+  }
+  return { data: hydrateResume(defaultResumeData), expired: false };
+};
 
-    return { data: defaultResumeData, expired: false };
-  };
+export const ResumeProvider = ({ children }) => {
+  const [initial] = useState(readSession);
+  const [resumeData, setResumeData] = useState(initial.data);
+  const [sessionExpired, setSessionExpired] = useState(initial.expired);
 
-  const sessionCheck = checkSession();
-
-  const [resumeData, setResumeData] = useState(sessionCheck.data);
-  const [sessionExpired, setSessionExpired] = useState(sessionCheck.expired);
-
-  // 🔥 Auto Save
+  // Auto-save
   useEffect(() => {
-    localStorage.setItem("resumeData", JSON.stringify(resumeData));
+    try {
+      localStorage.setItem("resumeData", JSON.stringify(resumeData));
+    } catch {
+      /* storage full / blocked */
+    }
   }, [resumeData]);
 
-  // 🔥 Track Activity (only update timestamp)
+  // Track activity (throttled so we don't hammer localStorage on every mouse move)
   useEffect(() => {
-    const updateActivity = () => {
-      localStorage.setItem("lastActive", Date.now().toString());
+    let last = 0;
+    const touch = () => {
+      const now = Date.now();
+      if (now - last < ACTIVITY_THROTTLE) return;
+      last = now;
+      try {
+        localStorage.setItem("lastActive", now.toString());
+      } catch {
+        /* ignore */
+      }
     };
-
-    window.addEventListener("mousemove", updateActivity);
-    window.addEventListener("keydown", updateActivity);
-    window.addEventListener("click", updateActivity);
-    window.addEventListener("scroll", updateActivity);
-    window.addEventListener("touchstart", updateActivity);
-
-    updateActivity();
-
-    return () => {
-      window.removeEventListener("mousemove", updateActivity);
-      window.removeEventListener("keydown", updateActivity);
-      window.removeEventListener("click", updateActivity);
-      window.removeEventListener("scroll", updateActivity);
-      window.removeEventListener("touchstart", updateActivity);
-    };
+    const events = ["mousemove", "keydown", "click", "scroll", "touchstart"];
+    events.forEach((e) => window.addEventListener(e, touch, { passive: true }));
+    touch();
+    return () => events.forEach((e) => window.removeEventListener(e, touch));
   }, []);
+
+  const updateSettings = useCallback(
+    (patch) => setResumeData((prev) => ({ ...prev, settings: { ...prev.settings, ...patch } })),
+    []
+  );
+
+  const resetResume = useCallback(
+    () => setResumeData((prev) => ({ ...hydrateResume(defaultResumeData), settings: prev.settings })),
+    []
+  );
+
+  const loadSample = useCallback(
+    () => setResumeData((prev) => ({ ...hydrateResume(sampleResume), settings: prev.settings })),
+    []
+  );
 
   return (
     <ResumeContext.Provider
       value={{
         resumeData,
         setResumeData,
+        updateSettings,
+        resetResume,
+        loadSample,
         sessionExpired,
         setSessionExpired
       }}

@@ -1,43 +1,75 @@
-import { useContext } from "react";
-import { ResumeContext } from "../../context/ResumeContext";
-import { calculateScore } from "../../utils/calculateScore";
+import { useState } from "react";
+import { Check, ChevronDown, Circle, Lightbulb } from "lucide-react";
+import { useResume } from "../../hooks/useResume";
+import { calculateScore, scoreTier } from "../../utils/calculateScore";
 
-const ResumeScore = () => {
-  const { resumeData } = useContext(ResumeContext);
+const RADIUS = 30;
+const CIRC = 2 * Math.PI * RADIUS;
+
+const ResumeScore = ({ onJump }) => {
+  const { resumeData } = useResume();
+  const [open, setOpen] = useState(false);
   const { score, breakdown } = calculateScore(resumeData);
-
-  const getColor = () => {
-    if (score < 50) return "bg-danger";
-    if (score < 75) return "bg-warning";
-    return "bg-success";
-  };
+  const tier = scoreTier(score);
+  const next = breakdown.find((b) => !b.status);
 
   return (
-    <div className="card shadow-sm p-3 mb-4">
-      <h5 className="fw-bold mb-3">Resume Score</h5>
+    <div className={`score-card tone-${tier.tone}`}>
+      <div className="score-card__top">
+        <div className="score-ring" role="img" aria-label={`Resume score ${score} out of 100`}>
+          <svg width="72" height="72" viewBox="0 0 72 72">
+            <circle cx="36" cy="36" r={RADIUS} className="score-ring__track" />
+            <circle
+              cx="36"
+              cy="36"
+              r={RADIUS}
+              className="score-ring__bar"
+              strokeDasharray={CIRC}
+              strokeDashoffset={CIRC - (score / 100) * CIRC}
+              transform="rotate(-90 36 36)"
+            />
+          </svg>
+          <span>{score}</span>
+        </div>
 
-      <div className="progress mb-3" style={{ height: "10px" }}>
-        <div
-          className={`progress-bar ${getColor()}`}
-          style={{ width: `${score}%` }}
-        />
+        <div className="score-card__copy">
+          <div className="score-card__label">
+            Resume strength · <strong>{tier.label}</strong>
+          </div>
+          {next ? (
+            <p className="score-card__tip">
+              <Lightbulb size={14} />
+              <span>
+                <b>+{next.points} pts:</b> {next.hint}
+              </span>
+            </p>
+          ) : (
+            <p className="score-card__tip">
+              <Check size={14} />
+              <span>Perfect score — your resume is ready to send.</span>
+            </p>
+          )}
+        </div>
       </div>
 
-      <h3 className="fw-bold mb-3">{score}/100</h3>
+      <button className="score-card__toggle" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+        {open ? "Hide" : "View"} checklist
+        <ChevronDown size={15} className={open ? "flip" : ""} />
+      </button>
 
-      <ul className="list-group">
-        {breakdown.map((item, index) => (
-          <li
-            key={index}
-            className={`list-group-item d-flex justify-content-between ${
-              item.status ? "list-group-item-success" : "list-group-item-light"
-            }`}
-          >
-            <span>{item.label}</span>
-            <span>{item.status ? `+${item.points}` : "0"}</span>
-          </li>
-        ))}
-      </ul>
+      {open && (
+        <ul className="score-list">
+          {breakdown.map((item) => (
+            <li key={item.label} className={item.status ? "done" : ""}>
+              <button type="button" onClick={() => onJump && onJump(item.step)} disabled={item.status}>
+                {item.status ? <Check size={15} /> : <Circle size={15} />}
+                <span>{item.label}</span>
+                <em>{item.status ? `+${item.points}` : item.points}</em>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 };

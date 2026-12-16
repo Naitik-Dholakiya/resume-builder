@@ -1,27 +1,43 @@
 import { Link, useLocation } from "react-router-dom";
+import { ArrowRight } from "lucide-react";
+import Logo from "./Logo";
 
 const Navbar = () => {
-  const location = useLocation();
+  const { pathname } = useLocation();
+  const onBuilder = pathname === "/builder";
 
   return (
-    <nav className="navbar navbar-expand-lg bg-white shadow-sm py-3">
-      <div className="container">
-
-        <Link className="navbar-brand fw-bold" to="/">
-          ATS Resume Builder
+    <header className="site-nav no-print">
+      <div className={`site-nav__inner ${onBuilder ? "site-nav__inner--wide" : ""}`}>
+        <Link to="/" className="brand" aria-label="ATS Resume Builder home">
+          <Logo />
+          <span className="brand__text">
+            ATS<span> Resume Builder</span>
+          </span>
         </Link>
 
-        <div className="ms-auto d-flex align-items-center">
+        {!onBuilder && (
+          <nav className="site-nav__links" aria-label="Primary">
+            <a href="#features">Features</a>
+            <a href="#templates">Templates</a>
+            <a href="#how">How it works</a>
+            <a href="#faq">FAQ</a>
+          </nav>
+        )}
 
-          {location.pathname !== "/builder" && (
-            <Link to="/builder" className="btn primary-btn text-white">
-              Build Resume
+        <div className="site-nav__cta">
+          {onBuilder ? (
+            <Link to="/" className="ui-btn ui-btn--ghost ui-btn--sm">
+              Home
+            </Link>
+          ) : (
+            <Link to="/builder" className="ui-btn ui-btn--ink ui-btn--sm">
+              Build resume <ArrowRight size={15} />
             </Link>
           )}
-
         </div>
       </div>
-    </nav>
+    </header>
   );
 };
 
