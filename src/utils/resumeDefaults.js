@@ -50,13 +50,13 @@ export const hydrateResume = (saved = {}) => ({
 
 export const sampleResume = {
   personalInfo: {
-    fullName: "Aarav Mehta",
+    fullName: "Naitik Dholakiya",
     jobTitle: "Senior Full-Stack Engineer",
-    email: "aarav.mehta@email.com",
+    email: "naitik.dholakiya@email.com",
     phone: "+91 98765 43210",
     location: "Bengaluru, India",
-    linkedin: "linkedin.com/in/aaravmehta",
-    website: "aaravmehta.dev"
+    linkedin: "linkedin.com/in/naitikdholakiya",
+    website: "naitikdholakiya.dev"
   },
   summary:
     "Full-stack engineer with 7+ years building high-traffic web platforms in React, Node.js and Laravel. Led the rebuild of a checkout flow that lifted conversion by 18%, and mentor a team of five engineers. Passionate about performance, accessibility and shipping work that moves business metrics.",

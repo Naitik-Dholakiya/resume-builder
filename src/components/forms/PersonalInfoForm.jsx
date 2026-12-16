@@ -20,7 +20,7 @@ const PersonalInfoForm = () => {
 
       <div className="form-grid">
         <Field label="Full name" htmlFor="fullName">
-          <input id="fullName" name="fullName" className="ui-input" placeholder="e.g. Aarav Mehta" autoComplete="name" value={p.fullName} onChange={handleChange} />
+          <input id="fullName" name="fullName" className="ui-input" placeholder="e.g. Naitik Dholakiya" autoComplete="name" value={p.fullName} onChange={handleChange} />
         </Field>
         <Field label="Professional title" htmlFor="jobTitle">
           <input id="jobTitle" name="jobTitle" className="ui-input" placeholder="e.g. Senior Full-Stack Engineer" value={p.jobTitle} onChange={handleChange} />

@@ -19,7 +19,13 @@ const Footer = () => (
         <Link to="/builder">Open builder</Link>
       </div>
     </div>
-    <div className="container-x footer-legal">© {new Date().getFullYear()} ATS Resume Builder. All rights reserved.</div>
+    <div className="container-x footer-legal">
+      © {new Date().getFullYear()} ATS Resume Builder. All rights reserved. Developed and managed by{" "}
+      <a href="http://github.com/Naitik-Dholakiya/" target="_blank" rel="noreferrer">
+        naitik-dholakiya
+      </a>
+      .
+    </div>
   </footer>
 );
 
